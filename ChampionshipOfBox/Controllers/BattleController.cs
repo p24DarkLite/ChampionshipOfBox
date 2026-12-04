@@ -54,4 +54,11 @@ public class BattleController : Controller
     {
         return View();
     }
+
+    [HttpGet]
+    public async Task<IActionResult> GetBoi(string? boxerName, DateTime? date)
+    {
+        var spysok = await _service.OtrymatyBoiAsync(boxerName, date);
+        return Json(spysok);
+    }
 }

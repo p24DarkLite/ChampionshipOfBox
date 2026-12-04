@@ -2,5 +2,135 @@
     ViewData["Title"] = "Огляд чемпіонату";
 }
 
-<h2>Огляд чемпіонату</h2>
-<p><a asp-action="Edit" class="btn btn-primary">Додати бій</a></p>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/jqueryui/1.13.2/themes/base/jquery-ui.min.css" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/free-jqgrid/4.15.5/css/ui.jqgrid.min.css" />
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Огляд чемпіонату</h2>
+    <a asp-action="Edit" class="btn btn-primary">Додати бій</a>
+</div>
+
+<div class="row g-2 mb-3">
+    <div class="col-md-4">
+        <input type="text" id="filtrBokser" class="form-control" placeholder="Пошук за ім'ям боксера..." />
+    </div>
+    <div class="col-md-3">
+        <input type="date" id="filtrData" class="form-control" />
+    </div>
+    <div class="col-md-3">
+        <button type="button" id="btnFiltr" class="btn btn-outline-primary">Фільтрувати</button>
+        <button type="button" id="btnSkynuty" class="btn btn-outline-secondary">Скинути</button>
+    </div>
+</div>
+
+<div class="table-responsive">
+    <table id="boiGrid"></table>
+    <div id="boiPager"></div>
+</div>
+
+<div class="modal fade" id="detaliBoyuModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Деталі бою</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрити"></button>
+            </div>
+            <div class="modal-body">
+                <p><strong>Дата та час:</strong> <span id="detData"></span></p>
+                <p><strong>Переможець:</strong> <span id="detPeremozhets"></span></p>
+                <p><strong>Суперник:</strong> <span id="detSupernyk"></span></p>
+                <p><strong>Кількість раундів:</strong> <span id="detRounds"></span></p>
+                <p><strong>Бали судді:</strong> <span id="detPoints"></span></p>
+            </div>
+            <div class="modal-footer">
+                <a id="detEditPosylannya" href="#" class="btn btn-primary">Редагувати бій</a>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрити</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jqueryui/1.13.2/jquery-ui.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/free-jqgrid/4.15.5/jquery.jqgrid.min.js"></script>
+
+    <script>
+        $(function () {
+            var keshRyadkiv = {};
+
+            function getGridUrl() {
+                var bokser = encodeURIComponent($("#filtrBokser").val() || "");
+                var data = encodeURIComponent($("#filtrData").val() || "");
+                return '@Url.Action("GetBoi", "Battle")' + '?boxerName=' + bokser + '&date=' + data;
+            }
+
+            $("#boiGrid").jqGrid({
+                url: getGridUrl(),
+                datatype: "json",
+                mtype: "GET",
+                colNames: ["ID", "Дата та час", "Переможець", "Суперник", "Раунди", "Бали судді", "Дії"],
+                colModel: [
+                    { name: "id", index: "id", width: 55, align: "center", key: true },
+                    { name: "dataStr", index: "dataStr", width: 140 },
+                    { name: "peremozhetsName", index: "peremozhetsName", width: 170 },
+                    { name: "supernykName", index: "supernykName", width: 170 },
+                    { name: "rounds", index: "rounds", width: 80, align: "center" },
+                    { name: "refereePoints", index: "refereePoints", width: 100, align: "center" },
+                    { name: "actions", index: "actions", width: 180, align: "center", sortable: false, formatter: knopkyDiy }
+                ],
+                pager: "#boiPager",
+                rowNum: 10,
+                rowList: [10, 20, 50],
+                sortname: "dataStr",
+                sortorder: "desc",
+                viewrecords: true,
+                autowidth: true,
+                height: "auto",
+                loadComplete: function (data) {
+                    keshRyadkiv = {};
+                    if (Array.isArray(data)) {
+                        data.forEach(function (ryadok) {
+                            keshRyadkiv[ryadok.id] = ryadok;
+                        });
+                    }
+                }
+            });
+
+            function knopkyDiy(cellValue, options, rowObject) {
+                var editUrl = '@Url.Action("Edit", "Battle")' + '/' + rowObject.id;
+                return '<a href="' + editUrl + '" class="btn btn-sm btn-outline-primary me-1">Редагувати</a>' +
+                       '<button type="button" class="btn btn-sm btn-outline-info btn-detali" data-id="' + rowObject.id + '">Деталі</button>';
+            }
+
+            $("#boiGrid").on("click", ".btn-detali", function () {
+                var id = $(this).data("id");
+                var ryadok = keshRyadkiv[id];
+                if (!ryadok) return;
+
+                $("#detData").text(ryadok.dataStr);
+                $("#detPeremozhets").text(ryadok.peremozhetsName);
+                $("#detSupernyk").text(ryadok.supernykName);
+                $("#detRounds").text(ryadok.rounds);
+                $("#detPoints").text(ryadok.refereePoints);
+                $("#detEditPosylannya").attr("href", '@Url.Action("Edit", "Battle")' + '/' + ryadok.id);
+
+                var modal = new bootstrap.Modal(document.getElementById("detaliBoyuModal"));
+                modal.show();
+            });
+
+            function onovytyGrid() {
+                $("#boiGrid")
+                    .jqGrid("setGridParam", { url: getGridUrl(), page: 1 })
+                    .trigger("reloadGrid");
+            }
+
+            $("#btnFiltr").on("click", onovytyGrid);
+
+            $("#btnSkynuty").on("click", function () {
+                $("#filtrBokser").val("");
+                $("#filtrData").val("");
+                onovytyGrid();
+            });
+        });
+    </script>
+}

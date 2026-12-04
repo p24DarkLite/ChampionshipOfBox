@@ -76,4 +76,47 @@ public class BattleService
         await _db.SaveChangesAsync();
         return boxer;
     }
+    public async Task<List<BiyRjadokDto>> OtrymatyBoiAsync(string? imyaBoksera = null, DateTime? data = null)
+    {
+        var zapyt = _db.Battles
+            .Include(x => x.WinnerBoxer)
+            .Include(x => x.LoserBoxer)
+            .AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(imyaBoksera))
+        {
+            var poshuk = imyaBoksera.Trim().ToLower();
+            zapyt = zapyt.Where(x =>
+                x.WinnerBoxer.Name.ToLower().Contains(poshuk) ||
+                x.LoserBoxer.Name.ToLower().Contains(poshuk));
+        }
+
+        if (data.HasValue)
+        {
+            var chyloData = data.Value.Date;
+            zapyt = zapyt.Where(x => x.Date.Date == chyloData);
+        }
+
+        return await zapyt
+            .OrderByDescending(x => x.Date)
+            .Select(x => new BiyRjadokDto
+            {
+                Id = x.Id,
+                DataStr = x.Date.ToString("dd.MM.yyyy HH:mm"),
+                Rounds = x.Rounds,
+                PeremozhetsName = x.WinnerBoxer.Name,
+                SupernykName = x.LoserBoxer.Name,
+                RefereePoints = x.RefereePoints
+            })
+            .ToListAsync();
+    }
+}
+public class BiyRjadokDto
+{
+    public int Id { get; set; }
+    public string DataStr { get; set; } = string.Empty;
+    public int Rounds { get; set; }
+    public string PeremozhetsName { get; set; } = string.Empty;
+    public string SupernykName { get; set; } = string.Empty;
+    public int RefereePoints { get; set; }
 }
