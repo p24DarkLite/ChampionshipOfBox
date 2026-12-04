@@ -1,8 +1,74 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+﻿@model List<ChampionshipOfBox.Models.BoxerRating>
+
+@{
+    ViewData["Title"] = "Рейтинг боксерів";
+    string currentSearch = ViewBag.Search as string ?? "";
+    string currentSort = ViewBag.SortBy as string ?? "rating";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Рейтинг боксерів чемпіонату</h2>
+    <div>
+        <a asp-controller="Battle" asp-action="Overview" class="btn btn-outline-primary me-2">Огляд боїв</a>
+        <a asp-controller="Battle" asp-action="Edit" class="btn btn-primary">Додати бій</a>
+    </div>
 </div>
+
+<form method="get" asp-action="Index" class="row g-2 mb-4">
+    <div class="col-md-4">
+        <input type="text" name="search" value="@currentSearch" class="form-control" placeholder="Пошук за ім'ям боксера..." />
+    </div>
+    <div class="col-md-3">
+        <select name="sortBy" class="form-select">
+            <option value="rating" selected="@(currentSort == "rating")">За рейтингом</option>
+            <option value="wins" selected="@(currentSort == "wins")">За перемогами</option>
+            <option value="points" selected="@(currentSort == "points")">За балами суддів</option>
+            <option value="fights" selected="@(currentSort == "fights")">За кількістю боїв</option>
+        </select>
+    </div>
+    <div class="col-md-3">
+        <button type="submit" class="btn btn-outline-primary">Застосувати</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">Скинути</a>
+    </div>
+</form>
+
+@if (Model == null || !Model.Any())
+{
+    <div class="alert alert-info">
+        Поки що немає даних для відображення. Додайте перший бій, щоб сформувати рейтинг.
+    </div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th class="text-center" style="width: 60px;">#</th>
+                    <th>Боксер</th>
+                    <th class="text-center">Боїв</th>
+                    <th class="text-center">Перемоги</th>
+                    <th class="text-center">Поразки</th>
+                    <th class="text-center">Раунди</th>
+                    <th class="text-center">Бали суддів</th>
+                    <th class="text-center">Рейтинг</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td class="text-center fw-bold">@item.Position</td>
+                        <td>@item.Name</td>
+                        <td class="text-center">@item.TotalFights</td>
+                        <td class="text-center text-success fw-semibold">@item.Wins</td>
+                        <td class="text-center text-danger">@item.Losses</td>
+                        <td class="text-center">@item.TotalRounds</td>
+                        <td class="text-center">@item.TotalRefereePoints</td>
+                        <td class="text-center fw-bold">@item.RatingScore</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

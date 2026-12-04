@@ -1,21 +1,28 @@
 using System.Diagnostics;
 using ChampionshipOfBox.Models;
+using ChampionshipOfBox.Services;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ChampionshipOfBox.Controllers
 {
     public class HomeController : Controller
     {
-        private readonly ILogger<HomeController> _logger;
+        private readonly RatingService _ratingService;
 
-        public HomeController(ILogger<HomeController> logger)
+        public HomeController(RatingService ratingService)
         {
-            _logger = logger;
+            _ratingService = ratingService;
         }
 
-        public IActionResult Index()
+        [HttpGet]
+        public async Task<IActionResult> Index(string? search, string? sortBy = "rating")
         {
-            return View();
+            var ratingList = await _ratingService.GetLeaderboardAsync(search, sortBy);
+
+            ViewBag.Search = search;
+            ViewBag.SortBy = sortBy;
+
+            return View(ratingList);
         }
 
         public IActionResult Privacy()
