@@ -1,0 +1,49 @@
+﻿@model ChampionshipOfBox.Models.BattleFormViewModel
+
+@{
+    ViewData["Title"] = Model.Id.HasValue ? "Редагування бою" : "Додавання бою";
+}
+
+<h2>@ViewData["Title"]</h2>
+
+<form asp-action="Edit" method="post" class="col-md-5 mt-3">
+    <input type="hidden" asp-for="Id" />
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+
+    <div class="mb-3">
+        <label asp-for="Date" class="form-label"></label>
+        <input asp-for="Date" type="datetime-local" class="form-control" asp-format="{0:yyyy-MM-ddTHH:mm}" />
+        <span asp-validation-for="Date" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Rounds" class="form-label"></label>
+        <input asp-for="Rounds" class="form-control" />
+        <span asp-validation-for="Rounds" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="WinnerName" class="form-label"></label>
+        <input asp-for="WinnerName" class="form-control" />
+        <span asp-validation-for="WinnerName" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="LoserName" class="form-label"></label>
+        <input asp-for="LoserName" class="form-control" />
+        <span asp-validation-for="LoserName" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="RefereePoints" class="form-label"></label>
+        <input asp-for="RefereePoints" class="form-control" />
+        <span asp-validation-for="RefereePoints" class="text-danger"></span>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Зберегти</button>
+    <a asp-action="Overview" class="btn btn-secondary">Скасувати</a>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
