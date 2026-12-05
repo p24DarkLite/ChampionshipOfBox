@@ -7,12 +7,10 @@ namespace ChampionshipOfBox.Services;
 public class BattleService
 {
     private readonly AppDbContext _db;
-
     public BattleService(AppDbContext db)
     {
         _db = db;
     }
-
     public async Task<BattleFormViewModel?> GetByIdAsync(int id)
     {
         var b = await _db.Battles
@@ -47,8 +45,9 @@ public class BattleService
         Battle battle;
         if (model.Id.HasValue)
         {
-            battle = await _db.Battles.FindAsync(model.Id.Value);
-            if (battle == null) return "Бій не знайдено.";
+            var existingBattle = await _db.Battles.FindAsync(model.Id.Value);
+            if (existingBattle == null) return "Бій не знайдено.";
+            battle = existingBattle;
         }
         else
         {
@@ -65,7 +64,6 @@ public class BattleService
         await _db.SaveChangesAsync();
         return null;
     }
-
     private async Task<Boxer> FindOrCreateBoxerAsync(string name)
     {
         var boxer = await _db.Boxers.FirstOrDefaultAsync(x => x.Name.ToLower() == name.ToLower());
@@ -76,29 +74,28 @@ public class BattleService
         await _db.SaveChangesAsync();
         return boxer;
     }
-    public async Task<List<BiyRjadokDto>> OtrymatyBoiAsync(string? imyaBoksera = null, DateTime? data = null)
+    public async Task<List<BiyRjadokDto>> OtrymatyBoiAsync(string? imyaBoksera = null, string? rezultat = null)
     {
         var zapyt = _db.Battles
             .Include(x => x.WinnerBoxer)
             .Include(x => x.LoserBoxer)
             .AsQueryable();
-
+        var normRezultat = rezultat?.Trim().ToLower();
         if (!string.IsNullOrWhiteSpace(imyaBoksera))
         {
             var poshuk = imyaBoksera.Trim().ToLower();
-            zapyt = zapyt.Where(x =>
-                x.WinnerBoxer.Name.ToLower().Contains(poshuk) ||
-                x.LoserBoxer.Name.ToLower().Contains(poshuk));
-        }
 
-        if (data.HasValue)
-        {
-            var chyloData = data.Value.Date;
-            zapyt = zapyt.Where(x => x.Date.Date == chyloData);
+            zapyt = normRezultat switch
+            {
+                "winner" or "true" => zapyt.Where(x => x.WinnerBoxer.Name.ToLower().Contains(poshuk)),
+                "loser" or "false" => zapyt.Where(x => x.LoserBoxer.Name.ToLower().Contains(poshuk)),
+                _ => zapyt.Where(x =>
+                    x.WinnerBoxer.Name.ToLower().Contains(poshuk) ||
+                    x.LoserBoxer.Name.ToLower().Contains(poshuk))
+            };
         }
-
         return await zapyt
-            .OrderByDescending(x => x.Date)
+            .OrderBy(x => x.Id)
             .Select(x => new BiyRjadokDto
             {
                 Id = x.Id,

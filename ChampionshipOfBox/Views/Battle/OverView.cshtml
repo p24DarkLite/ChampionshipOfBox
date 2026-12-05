@@ -6,8 +6,7 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/free-jqgrid/4.15.5/css/ui.jqgrid.min.css" />
 
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <h2>Огляд чемпіонату</h2>
-    <a asp-action="Edit" class="btn btn-primary">Додати бій</a>
+    <h2 class="mb-0 fw-bold">Огляд чемпіонату</h2>
 </div>
 
 <div class="row g-2 mb-3">
@@ -15,11 +14,15 @@
         <input type="text" id="filtrBokser" class="form-control" placeholder="Пошук за ім'ям боксера..." />
     </div>
     <div class="col-md-3">
-        <input type="date" id="filtrData" class="form-control" />
+        <select id="filtrRezultat" class="form-select">
+            <option value="" selected>Результат: усі</option>
+            <option value="winner">Переможець</option>
+            <option value="loser">Програв</option>
+        </select>
     </div>
-    <div class="col-md-3">
-        <button type="button" id="btnFiltr" class="btn btn-outline-primary">Фільтрувати</button>
-        <button type="button" id="btnSkynuty" class="btn btn-outline-secondary">Скинути</button>
+    <div class="col-md-3 d-flex gap-2">
+        <button type="button" id="btnFiltr" class="btn btn-dark">Фільтрувати</button>
+        <button type="button" id="btnSkynuty" class="btn btn-secondary">Скинути</button>
     </div>
 </div>
 
@@ -43,7 +46,7 @@
                 <p><strong>Бали судді:</strong> <span id="detPoints"></span></p>
             </div>
             <div class="modal-footer">
-                <a id="detEditPosylannya" href="#" class="btn btn-primary">Редагувати бій</a>
+                <a id="detEditPosylannya" href="#" class="btn btn-dark">Редагувати бій</a>
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрити</button>
             </div>
         </div>
@@ -60,8 +63,8 @@
 
             function getGridUrl() {
                 var bokser = encodeURIComponent($("#filtrBokser").val() || "");
-                var data = encodeURIComponent($("#filtrData").val() || "");
-                return '@Url.Action("GetBoi", "Battle")' + '?boxerName=' + bokser + '&date=' + data;
+                var rezultat = encodeURIComponent($("#filtrRezultat").val() || "");
+                return '@Url.Action("GetBoi", "Battle")' + '?boxerName=' + bokser + '&result=' + rezultat;
             }
 
             $("#boiGrid").jqGrid({
@@ -70,19 +73,19 @@
                 mtype: "GET",
                 colNames: ["ID", "Дата та час", "Переможець", "Суперник", "Раунди", "Бали судді", "Дії"],
                 colModel: [
-                    { name: "id", index: "id", width: 55, align: "center", key: true },
-                    { name: "dataStr", index: "dataStr", width: 140 },
-                    { name: "peremozhetsName", index: "peremozhetsName", width: 170 },
-                    { name: "supernykName", index: "supernykName", width: 170 },
-                    { name: "rounds", index: "rounds", width: 80, align: "center" },
-                    { name: "refereePoints", index: "refereePoints", width: 100, align: "center" },
-                    { name: "actions", index: "actions", width: 180, align: "center", sortable: false, formatter: knopkyDiy }
+                    { name: "id", index: "id", width: 65, align: "center", sortable: true, sorttype: "int", key: true },
+                    { name: "dataStr", index: "dataStr", width: 150, sortable: true },
+                    { name: "peremozhetsName", index: "peremozhetsName", width: 170, sortable: true },
+                    { name: "supernykName", index: "supernykName", width: 170, sortable: true },
+                    { name: "rounds", index: "rounds", width: 85, align: "center", sortable: true, sorttype: "int" },
+                    { name: "refereePoints", index: "refereePoints", width: 105, align: "center", sortable: true, sorttype: "int" },
+                    { name: "actions", index: "actions", width: 185, align: "center", sortable: false, formatter: knopkyDiy }
                 ],
                 pager: "#boiPager",
                 rowNum: 10,
                 rowList: [10, 20, 50],
-                sortname: "dataStr",
-                sortorder: "desc",
+                sortname: "id",
+                sortorder: "asc",
                 viewrecords: true,
                 autowidth: true,
                 height: "auto",
@@ -98,8 +101,8 @@
 
             function knopkyDiy(cellValue, options, rowObject) {
                 var editUrl = '@Url.Action("Edit", "Battle")' + '/' + rowObject.id;
-                return '<a href="' + editUrl + '" class="btn btn-sm btn-outline-primary me-1">Редагувати</a>' +
-                       '<button type="button" class="btn btn-sm btn-outline-info btn-detali" data-id="' + rowObject.id + '">Деталі</button>';
+                return '<a href="' + editUrl + '" class="btn btn-sm btn-dark me-1">Редагувати</a>' +
+                       '<button type="button" class="btn btn-sm btn-info btn-detali" data-id="' + rowObject.id + '">Деталі</button>';
             }
 
             $("#boiGrid").on("click", ".btn-detali", function () {
@@ -128,7 +131,7 @@
 
             $("#btnSkynuty").on("click", function () {
                 $("#filtrBokser").val("");
-                $("#filtrData").val("");
+                $("#filtrRezultat").val("");
                 onovytyGrid();
             });
         });

@@ -6,45 +6,42 @@
     string currentSort = ViewBag.SortBy as string ?? "rating";
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h2>Рейтинг боксерів чемпіонату</h2>
-    <div>
-        <a asp-controller="Battle" asp-action="Overview" class="btn btn-outline-primary me-2">Огляд боїв</a>
-        <a asp-controller="Battle" asp-action="Edit" class="btn btn-primary">Додати бій</a>
-    </div>
+<div class="mb-4">
+    <h2 class="mb-1 fw-bold">Рейтинг боксерів чемпіонату</h2>
+    <p class="text-muted mb-0 small">Актуальна статистика боїв, раундів та суддівських балів</p>
 </div>
 
 <form method="get" asp-action="Index" class="row g-2 mb-4">
-    <div class="col-md-4">
+    <div class="col-lg-5 col-md-12">
         <input type="text" name="search" value="@currentSearch" class="form-control" placeholder="Пошук за ім'ям боксера..." />
     </div>
-    <div class="col-md-3">
+    <div class="col-lg-4 col-md-6">
         <select name="sortBy" class="form-select">
-            <option value="rating" selected="@(currentSort == "rating")">За рейтингом</option>
-            <option value="wins" selected="@(currentSort == "wins")">За перемогами</option>
-            <option value="points" selected="@(currentSort == "points")">За балами суддів</option>
-            <option value="fights" selected="@(currentSort == "fights")">За кількістю боїв</option>
+            <option value="rating" selected="@(currentSort == "rating")">Сортування: за рейтингом</option>
+            <option value="wins" selected="@(currentSort == "wins")">Сортування: за перемогами</option>
+            <option value="points" selected="@(currentSort == "points")">Сортування: за балами суддів</option>
+            <option value="fights" selected="@(currentSort == "fights")">Сортування: за кількістю боїв</option>
         </select>
     </div>
-    <div class="col-md-3">
-        <button type="submit" class="btn btn-outline-primary">Застосувати</button>
-        <a asp-action="Index" class="btn btn-outline-secondary">Скинути</a>
+    <div class="col-lg-3 col-md-6 d-flex gap-2">
+        <button type="submit" class="btn btn-dark flex-grow-1">Застосувати</button>
+        <a asp-action="Index" class="btn btn-secondary">Скинути</a>
     </div>
 </form>
 
 @if (Model == null || !Model.Any())
 {
-    <div class="alert alert-info">
+    <div class="alert alert-light border text-center py-4 mb-0">
         Поки що немає даних для відображення. Додайте перший бій, щоб сформувати рейтинг.
     </div>
 }
 else
 {
     <div class="table-responsive">
-        <table class="table table-bordered table-hover align-middle">
+        <table class="table table-hover align-middle mb-0">
             <thead class="table-light">
                 <tr>
-                    <th class="text-center" style="width: 60px;">#</th>
+                    <th class="text-center" style="width: 75px;">Місце</th>
                     <th>Боксер</th>
                     <th class="text-center">Боїв</th>
                     <th class="text-center">Перемоги</th>
@@ -57,11 +54,21 @@ else
             <tbody>
                 @foreach (var item in Model)
                 {
+                    string rankClass = item.Position switch
+                    {
+                        1 => "rank-badge rank-1",
+                        2 => "rank-badge rank-2",
+                        3 => "rank-badge rank-3",
+                        _ => "rank-badge"
+                    };
+
                     <tr>
-                        <td class="text-center fw-bold">@item.Position</td>
-                        <td>@item.Name</td>
+                        <td class="text-center">
+                            <span class="@rankClass">@item.Position</span>
+                        </td>
+                        <td class="fw-semibold">@item.Name</td>
                         <td class="text-center">@item.TotalFights</td>
-                        <td class="text-center text-success fw-semibold">@item.Wins</td>
+                        <td class="text-center text-success fw-bold">@item.Wins</td>
                         <td class="text-center text-danger">@item.Losses</td>
                         <td class="text-center">@item.TotalRounds</td>
                         <td class="text-center">@item.TotalRefereePoints</td>

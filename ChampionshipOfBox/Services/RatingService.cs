@@ -30,7 +30,6 @@ namespace ChampionshipOfBox.Services
                 int rounds = won.Sum(x => x.Rounds) + lost.Sum(x => x.Rounds);
                 int points = won.Sum(x => x.RefereePoints);
 
-                // Формула рейтингу: перемоги + суддівські бали - поразки
                 double score = (winsCount * 10) + (points * 0.5) - (lossesCount * 3);
 
                 list.Add(new BoxerRating

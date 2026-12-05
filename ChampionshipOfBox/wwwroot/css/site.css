@@ -1,31 +1,166 @@
 html {
-  font-size: 14px;
+    position: relative;
+    min-height: 100%;
+    font-size: 14px;
 }
 
 @media (min-width: 768px) {
-  html {
-    font-size: 16px;
-  }
-}
-
-.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
-}
-
-html {
-  position: relative;
-  min-height: 100%;
+    html {
+        font-size: 16px;
+    }
 }
 
 body {
-  margin-bottom: 60px;
+    background-color: #f4f6f9;
+    color: #212529;
+    margin-bottom: 64px;
 }
 
-.form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
-  color: var(--bs-secondary-color);
-  text-align: end;
+.footer {
+    position: absolute;
+    bottom: 0;
+    width: 100%;
 }
 
-.form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
-  text-align: start;
+.app-card {
+    background: #ffffff;
+    border: 1px solid #e3e6ea;
+    border-radius: 12px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+    padding: 1.5rem;
 }
+
+.rank-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    font-weight: 700;
+    font-size: 0.9rem;
+    background-color: #e9ecef;
+    color: #495057;
+}
+
+.rank-1 {
+    background-color: #ffd700;
+    color: #212529;
+}
+
+.rank-2 {
+    background-color: #dee2e6;
+    color: #212529;
+}
+
+.rank-3 {
+    background-color: #e6b89c;
+    color: #212529;
+}
+
+.btn-dark,
+.ui-jqgrid tr.jqgrow .btn-dark {
+    background-color: #212529 !important;
+    border-color: #212529 !important;
+    color: #ffffff !important;
+}
+
+    .btn-dark:hover,
+    .ui-jqgrid tr.jqgrow .btn-dark:hover {
+        background-color: #343a40 !important;
+        border-color: #343a40 !important;
+        color: #ffffff !important;
+    }
+
+.btn-outline-primary,
+.btn-primary {
+    background-color: #212529 !important;
+    border-color: #212529 !important;
+    color: #ffffff !important;
+}
+
+    .btn-outline-primary:hover,
+    .btn-primary:hover {
+        background-color: #343a40 !important;
+        border-color: #343a40 !important;
+        color: #ffffff !important;
+    }
+
+.btn-outline-secondary,
+.btn-secondary {
+    background-color: #6c757d !important;
+    border-color: #6c757d !important;
+    color: #ffffff !important;
+}
+
+    .btn-outline-secondary:hover,
+    .btn-secondary:hover {
+        background-color: #5c636a !important;
+        border-color: #5c636a !important;
+        color: #ffffff !important;
+    }
+
+.btn-outline-info,
+.btn-info {
+    background-color: #0dcaf0 !important;
+    border-color: #0dcaf0 !important;
+    color: #212529 !important;
+    font-weight: 500;
+}
+
+    .btn-outline-info:hover,
+    .btn-info:hover {
+        background-color: #31d2f2 !important;
+        border-color: #25cff2 !important;
+        color: #212529 !important;
+    }
+
+.ui-jqgrid,
+.ui-jqgrid .ui-jqgrid-view,
+.ui-jqgrid .ui-jqgrid-hdiv,
+.ui-jqgrid .ui-jqgrid-bdiv,
+.ui-jqgrid .ui-jqgrid-pager,
+.ui-jqgrid .ui-jqgrid-htable,
+.ui-jqgrid .ui-jqgrid-btable {
+    max-width: 100% !important;
+    font-size: 0.96rem !important;
+}
+
+    .ui-jqgrid .ui-jqgrid-bdiv {
+        overflow-x: auto !important;
+    }
+
+    .ui-jqgrid .ui-jqgrid-htable th {
+        background-color: #212529 !important;
+        color: #ffffff !important;
+        font-weight: 600 !important;
+        font-size: 0.94rem !important;
+        padding: 11px 8px !important;
+        border-color: #343a40 !important;
+    }
+
+    .ui-jqgrid tr.jqgrow td {
+        padding: 10px 8px !important;
+        font-size: 0.95rem !important;
+        vertical-align: middle !important;
+        border-color: #e9ecef !important;
+    }
+
+    .ui-jqgrid tr.jqgrow:nth-child(even) {
+        background-color: #f8fafc !important;
+    }
+
+    .ui-jqgrid tr.jqgrow:hover {
+        background-color: #eef2f7 !important;
+    }
+
+    .ui-jqgrid .ui-jqgrid-pager {
+        background-color: #f8f9fa !important;
+        padding: 6px 8px !important;
+        font-size: 0.92rem !important;
+    }
+
+    .ui-jqgrid tr.jqgrow .btn {
+        font-size: 0.85rem !important;
+        padding: 4px 10px !important;
+    }

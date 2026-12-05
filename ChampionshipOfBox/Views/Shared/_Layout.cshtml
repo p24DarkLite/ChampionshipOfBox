@@ -1,4 +1,13 @@
-﻿<!DOCTYPE html>
+﻿@{
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
+
+    bool isRatingActive = currentController == "Home" && currentAction == "Index";
+    bool isOverviewActive = currentController == "Battle" && currentAction == "Overview";
+    bool isCreateActive = currentController == "Battle" && currentAction == "Edit";
+}
+
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
@@ -11,23 +20,34 @@
 </head>
 <body>
     <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
+        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-dark bg-dark shadow-sm mb-4">
             <div class="container">
-                <a class="navbar-brand fw-bold" asp-area="" asp-controller="Home" asp-action="Index">Championship of Box</a>
+                <a class="navbar-brand fw-bold" asp-area="" asp-controller="Home" asp-action="Index">
+                    Championship of Box
+                </a>
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
                         aria-expanded="false" aria-label="Toggle navigation">
                     <span class="navbar-toggler-icon"></span>
                 </button>
                 <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
+                    <ul class="navbar-nav ms-auto align-items-sm-center gap-sm-1">
                         <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Рейтинг боксерів</a>
+                            <a class="nav-link px-3 @(isRatingActive ? "active fw-semibold text-white bg-secondary bg-opacity-50 rounded" : "")"
+                               asp-area="" asp-controller="Home" asp-action="Index">
+                                Рейтинг боксерів
+                            </a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Battle" asp-action="Overview">Огляд боїв</a>
+                            <a class="nav-link px-3 @(isOverviewActive ? "active fw-semibold text-white bg-secondary bg-opacity-50 rounded" : "")"
+                               asp-area="" asp-controller="Battle" asp-action="Overview">
+                                Огляд боїв
+                            </a>
                         </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Battle" asp-action="Edit">Додати бій</a>
+                        <li class="nav-item ms-sm-2">
+                            <a class="btn btn-sm mt-1 mt-sm-0 px-3 @(isCreateActive ? "btn-light text-dark fw-semibold" : "btn-danger")"
+                               asp-area="" asp-controller="Battle" asp-action="Edit">
+                                + Додати бій
+                            </a>
                         </li>
                     </ul>
                 </div>
@@ -40,7 +60,7 @@
         </main>
     </div>
 
-    <footer class="border-top footer text-muted py-3 mt-4">
+    <footer class="border-top border-secondary footer bg-dark text-light py-3 mt-4">
         <div class="container text-center">
             &copy; 2026 - Championship of Box
         </div>
