@@ -11,27 +11,27 @@
 
 <div class="row g-2 mb-3">
     <div class="col-md-4">
-        <input type="text" id="filtrBokser" class="form-control" placeholder="Пошук за ім'ям боксера..." />
+        <input type="text" id="boxerFilter" class="form-control" placeholder="Пошук за ім'ям боксера..." />
     </div>
     <div class="col-md-3">
-        <select id="filtrRezultat" class="form-select">
+        <select id="resultFilter" class="form-select">
             <option value="" selected>Результат: усі</option>
             <option value="winner">Переможець</option>
             <option value="loser">Програв</option>
         </select>
     </div>
     <div class="col-md-3 d-flex gap-2">
-        <button type="button" id="btnFiltr" class="btn btn-dark">Фільтрувати</button>
-        <button type="button" id="btnSkynuty" class="btn btn-secondary">Скинути</button>
+        <button type="button" id="btnFilter" class="btn btn-dark">Фільтрувати</button>
+        <button type="button" id="btnReset" class="btn btn-secondary">Скинути</button>
     </div>
 </div>
 
-<div class="table-responsive">
-    <table id="boiGrid"></table>
-    <div id="boiPager"></div>
+<div class="table-responsive mb-5">
+    <table id="battlesGrid"></table>
+    <div id="battlesPager"></div>
 </div>
 
-<div class="modal fade" id="detaliBoyuModal" tabindex="-1" aria-hidden="true">
+<div class="modal fade" id="battleDetailsModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
             <div class="modal-header">
@@ -39,14 +39,14 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрити"></button>
             </div>
             <div class="modal-body">
-                <p><strong>Дата та час:</strong> <span id="detData"></span></p>
-                <p><strong>Переможець:</strong> <span id="detPeremozhets"></span></p>
-                <p><strong>Суперник:</strong> <span id="detSupernyk"></span></p>
-                <p><strong>Кількість раундів:</strong> <span id="detRounds"></span></p>
-                <p><strong>Бали судді:</strong> <span id="detPoints"></span></p>
+                <p><strong>Дата та час:</strong> <span id="detailDate"></span></p>
+                <p><strong>Переможець:</strong> <span id="detailWinner"></span></p>
+                <p><strong>Суперник:</strong> <span id="detailLoser"></span></p>
+                <p><strong>Кількість раундів:</strong> <span id="detailRounds"></span></p>
+                <p><strong>Бали судді:</strong> <span id="detailPoints"></span></p>
             </div>
             <div class="modal-footer">
-                <a id="detEditPosylannya" href="#" class="btn btn-dark">Редагувати бій</a>
+                <a id="detailEditLink" href="#" class="btn btn-dark">Редагувати бій</a>
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрити</button>
             </div>
         </div>
@@ -59,29 +59,29 @@
 
     <script>
         $(function () {
-            var keshRyadkiv = {};
+            var rowsCache = {};
 
-            function getGridUrl() {
-                var bokser = encodeURIComponent($("#filtrBokser").val() || "");
-                var rezultat = encodeURIComponent($("#filtrRezultat").val() || "");
-                return '@Url.Action("GetBoi", "Battle")' + '?boxerName=' + bokser + '&result=' + rezultat;
+            function buildGridUrl() {
+                var boxer = encodeURIComponent($("#boxerFilter").val() || "");
+                var result = encodeURIComponent($("#resultFilter").val() || "");
+                return '@Url.Action("GetBattles", "Battle")' + '?boxerName=' + boxer + '&result=' + result;
             }
 
-            $("#boiGrid").jqGrid({
-                url: getGridUrl(),
+            $("#battlesGrid").jqGrid({
+                url: buildGridUrl(),
                 datatype: "json",
                 mtype: "GET",
                 colNames: ["ID", "Дата та час", "Переможець", "Суперник", "Раунди", "Бали судді", "Дії"],
                 colModel: [
                     { name: "id", index: "id", width: 65, align: "center", sortable: true, sorttype: "int", key: true },
-                    { name: "dataStr", index: "dataStr", width: 150, sortable: true },
-                    { name: "peremozhetsName", index: "peremozhetsName", width: 170, sortable: true },
-                    { name: "supernykName", index: "supernykName", width: 170, sortable: true },
+                    { name: "dateStr", index: "date", width: 150, sortable: true },
+                    { name: "winnerName", index: "winner", width: 170, sortable: true },
+                    { name: "loserName", index: "loser", width: 170, sortable: true },
                     { name: "rounds", index: "rounds", width: 85, align: "center", sortable: true, sorttype: "int" },
-                    { name: "refereePoints", index: "refereePoints", width: 105, align: "center", sortable: true, sorttype: "int" },
-                    { name: "actions", index: "actions", width: 185, align: "center", sortable: false, formatter: knopkyDiy }
+                    { name: "refereePoints", index: "points", width: 105, align: "center", sortable: true, sorttype: "int" },
+                    { name: "actions", index: "actions", width: 185, align: "center", sortable: false, formatter: actionButtons }
                 ],
-                pager: "#boiPager",
+                pager: "#battlesPager",
                 rowNum: 10,
                 rowList: [10, 20, 50],
                 sortname: "id",
@@ -89,50 +89,64 @@
                 viewrecords: true,
                 autowidth: true,
                 height: "auto",
+                prmNames: {
+                    page: "page",
+                    rows: "rows",
+                    sort: "sidx",
+                    order: "sord"
+                },
+                jsonReader: {
+                    root: "rows",
+                    page: "page",
+                    total: "total",
+                    records: "records",
+                    repeatitems: false,
+                    id: "id"
+                },
                 loadComplete: function (data) {
-                    keshRyadkiv = {};
-                    if (Array.isArray(data)) {
-                        data.forEach(function (ryadok) {
-                            keshRyadkiv[ryadok.id] = ryadok;
+                    rowsCache = {};
+                    if (data && Array.isArray(data.rows)) {
+                        data.rows.forEach(function (row) {
+                            rowsCache[row.id] = row;
                         });
                     }
                 }
             });
 
-            function knopkyDiy(cellValue, options, rowObject) {
+            function actionButtons(cellValue, options, rowObject) {
                 var editUrl = '@Url.Action("Edit", "Battle")' + '/' + rowObject.id;
                 return '<a href="' + editUrl + '" class="btn btn-sm btn-dark me-1">Редагувати</a>' +
-                       '<button type="button" class="btn btn-sm btn-info btn-detali" data-id="' + rowObject.id + '">Деталі</button>';
+                       '<button type="button" class="btn btn-sm btn-info btn-details" data-id="' + rowObject.id + '">Деталі</button>';
             }
 
-            $("#boiGrid").on("click", ".btn-detali", function () {
+            $("#battlesGrid").on("click", ".btn-details", function () {
                 var id = $(this).data("id");
-                var ryadok = keshRyadkiv[id];
-                if (!ryadok) return;
+                var row = rowsCache[id];
+                if (!row) return;
 
-                $("#detData").text(ryadok.dataStr);
-                $("#detPeremozhets").text(ryadok.peremozhetsName);
-                $("#detSupernyk").text(ryadok.supernykName);
-                $("#detRounds").text(ryadok.rounds);
-                $("#detPoints").text(ryadok.refereePoints);
-                $("#detEditPosylannya").attr("href", '@Url.Action("Edit", "Battle")' + '/' + ryadok.id);
+                $("#detailDate").text(row.dateStr);
+                $("#detailWinner").text(row.winnerName);
+                $("#detailLoser").text(row.loserName);
+                $("#detailRounds").text(row.rounds);
+                $("#detailPoints").text(row.refereePoints);
+                $("#detailEditLink").attr("href", '@Url.Action("Edit", "Battle")' + '/' + row.id);
 
-                var modal = new bootstrap.Modal(document.getElementById("detaliBoyuModal"));
+                var modal = new bootstrap.Modal(document.getElementById("battleDetailsModal"));
                 modal.show();
             });
 
-            function onovytyGrid() {
-                $("#boiGrid")
-                    .jqGrid("setGridParam", { url: getGridUrl(), page: 1 })
+            function reloadGrid() {
+                $("#battlesGrid")
+                    .jqGrid("setGridParam", { url: buildGridUrl(), page: 1 })
                     .trigger("reloadGrid");
             }
 
-            $("#btnFiltr").on("click", onovytyGrid);
+            $("#btnFilter").on("click", reloadGrid);
 
-            $("#btnSkynuty").on("click", function () {
-                $("#filtrBokser").val("");
-                $("#filtrRezultat").val("");
-                onovytyGrid();
+            $("#btnReset").on("click", function () {
+                $("#boxerFilter").val("");
+                $("#resultFilter").val("");
+                reloadGrid();
             });
         });
     </script>

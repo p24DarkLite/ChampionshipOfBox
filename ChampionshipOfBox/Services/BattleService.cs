@@ -7,40 +7,42 @@ namespace ChampionshipOfBox.Services;
 public class BattleService
 {
     private readonly AppDbContext _db;
+
     public BattleService(AppDbContext db)
     {
         _db = db;
     }
+
     public async Task<BattleFormViewModel?> GetByIdAsync(int id)
     {
-        var b = await _db.Battles
+        var battle = await _db.Battles
             .Include(x => x.WinnerBoxer)
             .Include(x => x.LoserBoxer)
             .FirstOrDefaultAsync(x => x.Id == id);
 
-        if (b == null) return null;
+        if (battle == null) return null;
 
         return new BattleFormViewModel
         {
-            Id = b.Id,
-            Date = b.Date,
-            Rounds = b.Rounds,
-            WinnerName = b.WinnerBoxer.Name,
-            LoserName = b.LoserBoxer.Name,
-            RefereePoints = b.RefereePoints
+            Id = battle.Id,
+            Date = battle.Date,
+            Rounds = battle.Rounds,
+            WinnerName = battle.WinnerBoxer.Name,
+            LoserName = battle.LoserBoxer.Name,
+            RefereePoints = battle.RefereePoints
         };
     }
 
     public async Task<string?> SaveAsync(BattleFormViewModel model)
     {
-        var wName = model.WinnerName.Trim();
-        var lName = model.LoserName.Trim();
+        var winnerName = model.WinnerName.Trim();
+        var loserName = model.LoserName.Trim();
 
-        if (wName.Equals(lName, StringComparison.OrdinalIgnoreCase))
+        if (winnerName.Equals(loserName, StringComparison.OrdinalIgnoreCase))
             return "Боксер 1 і Боксер 2 не можуть бути однією особою.";
 
-        var winner = await FindOrCreateBoxerAsync(wName);
-        var loser = await FindOrCreateBoxerAsync(lName);
+        var winner = await FindOrCreateBoxerAsync(winnerName);
+        var loser = await FindOrCreateBoxerAsync(loserName);
 
         Battle battle;
         if (model.Id.HasValue)
@@ -64,6 +66,7 @@ public class BattleService
         await _db.SaveChangesAsync();
         return null;
     }
+
     private async Task<Boxer> FindOrCreateBoxerAsync(string name)
     {
         var boxer = await _db.Boxers.FirstOrDefaultAsync(x => x.Name.ToLower() == name.ToLower());
@@ -74,46 +77,108 @@ public class BattleService
         await _db.SaveChangesAsync();
         return boxer;
     }
-    public async Task<List<BiyRjadokDto>> OtrymatyBoiAsync(string? imyaBoksera = null, string? rezultat = null)
+
+    public async Task<PagedBattlesResultDto> GetBattlesPagedAsync(
+        string? boxerName = null,
+        string? result = null,
+        int page = 1,
+        int rows = 10,
+        string? sidx = "id",
+        string? sord = "asc")
     {
-        var zapyt = _db.Battles
+        page = page < 1 ? 1 : page;
+        rows = rows < 1 ? 10 : rows;
+
+        var query = _db.Battles
+            .AsNoTracking()
             .Include(x => x.WinnerBoxer)
             .Include(x => x.LoserBoxer)
             .AsQueryable();
-        var normRezultat = rezultat?.Trim().ToLower();
-        if (!string.IsNullOrWhiteSpace(imyaBoksera))
-        {
-            var poshuk = imyaBoksera.Trim().ToLower();
 
-            zapyt = normRezultat switch
+        var normalizedResult = result?.Trim().ToLower();
+        if (!string.IsNullOrWhiteSpace(boxerName))
+        {
+            var search = boxerName.Trim().ToLower();
+
+            query = normalizedResult switch
             {
-                "winner" or "true" => zapyt.Where(x => x.WinnerBoxer.Name.ToLower().Contains(poshuk)),
-                "loser" or "false" => zapyt.Where(x => x.LoserBoxer.Name.ToLower().Contains(poshuk)),
-                _ => zapyt.Where(x =>
-                    x.WinnerBoxer.Name.ToLower().Contains(poshuk) ||
-                    x.LoserBoxer.Name.ToLower().Contains(poshuk))
+                "winner" or "true" => query.Where(x => x.WinnerBoxer.Name.ToLower().Contains(search)),
+                "loser" or "false" => query.Where(x => x.LoserBoxer.Name.ToLower().Contains(search)),
+                _ => query.Where(x =>
+                    x.WinnerBoxer.Name.ToLower().Contains(search) ||
+                    x.LoserBoxer.Name.ToLower().Contains(search))
             };
         }
-        return await zapyt
-            .OrderBy(x => x.Id)
-            .Select(x => new BiyRjadokDto
+
+        var totalRecords = await query.CountAsync();
+        var totalPages = totalRecords == 0 ? 1 : (int)Math.Ceiling(totalRecords / (double)rows);
+        if (page > totalPages)
+        {
+            page = totalPages;
+        }
+
+        var isDesc = string.Equals(sord, "desc", StringComparison.OrdinalIgnoreCase);
+        var sortField = sidx?.Trim().ToLower();
+
+        query = (sortField, isDesc) switch
+        {
+            ("date", true) => query.OrderByDescending(x => x.Date).ThenByDescending(x => x.Id),
+            ("date", false) => query.OrderBy(x => x.Date).ThenBy(x => x.Id),
+
+            ("winner", true) => query.OrderByDescending(x => x.WinnerBoxer.Name).ThenByDescending(x => x.Id),
+            ("winner", false) => query.OrderBy(x => x.WinnerBoxer.Name).ThenBy(x => x.Id),
+
+            ("loser", true) => query.OrderByDescending(x => x.LoserBoxer.Name).ThenByDescending(x => x.Id),
+            ("loser", false) => query.OrderBy(x => x.LoserBoxer.Name).ThenBy(x => x.Id),
+
+            ("rounds", true) => query.OrderByDescending(x => x.Rounds).ThenByDescending(x => x.Id),
+            ("rounds", false) => query.OrderBy(x => x.Rounds).ThenBy(x => x.Id),
+
+            ("points", true) => query.OrderByDescending(x => x.RefereePoints).ThenByDescending(x => x.Id),
+            ("points", false) => query.OrderBy(x => x.RefereePoints).ThenBy(x => x.Id),
+
+            (_, true) => query.OrderByDescending(x => x.Id),
+            _ => query.OrderBy(x => x.Id)
+        };
+
+        var items = await query
+            .Skip((page - 1) * rows)
+            .Take(rows)
+            .Select(x => new BattleRowDto
             {
                 Id = x.Id,
-                DataStr = x.Date.ToString("dd.MM.yyyy HH:mm"),
+                DateStr = x.Date.ToString("dd.MM.yyyy HH:mm"),
                 Rounds = x.Rounds,
-                PeremozhetsName = x.WinnerBoxer.Name,
-                SupernykName = x.LoserBoxer.Name,
+                WinnerName = x.WinnerBoxer.Name,
+                LoserName = x.LoserBoxer.Name,
                 RefereePoints = x.RefereePoints
             })
             .ToListAsync();
+
+        return new PagedBattlesResultDto
+        {
+            Page = page,
+            Total = totalPages,
+            Records = totalRecords,
+            Rows = items
+        };
     }
 }
-public class BiyRjadokDto
+
+public class PagedBattlesResultDto
+{
+    public int Page { get; set; }
+    public int Total { get; set; }
+    public int Records { get; set; }
+    public List<BattleRowDto> Rows { get; set; } = new();
+}
+
+public class BattleRowDto
 {
     public int Id { get; set; }
-    public string DataStr { get; set; } = string.Empty;
+    public string DateStr { get; set; } = string.Empty;
     public int Rounds { get; set; }
-    public string PeremozhetsName { get; set; } = string.Empty;
-    public string SupernykName { get; set; } = string.Empty;
+    public string WinnerName { get; set; } = string.Empty;
+    public string LoserName { get; set; } = string.Empty;
     public int RefereePoints { get; set; }
 }

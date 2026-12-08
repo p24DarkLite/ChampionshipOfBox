@@ -56,9 +56,15 @@ public class BattleController : Controller
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetBoi(string? boxerName, string? result)
+    public async Task<IActionResult> GetBattles(
+        string? boxerName,
+        string? result,
+        int page = 1,
+        int rows = 10,
+        string? sidx = "id",
+        string? sord = "asc")
     {
-        var spysok = await _service.OtrymatyBoiAsync(boxerName, result);
-        return Json(spysok);
+        var pagedResult = await _service.GetBattlesPagedAsync(boxerName, result, page, rows, sidx, sord);
+        return Json(pagedResult);
     }
 }

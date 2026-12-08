@@ -15,14 +15,20 @@ namespace ChampionshipOfBox.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> Index(string? search, string? sortBy = "rating")
+        public IActionResult Index()
         {
-            var ratingList = await _ratingService.GetLeaderboardAsync(search, sortBy);
+            return View();
+        }
 
-            ViewBag.Search = search;
-            ViewBag.SortBy = sortBy;
-
-            return View(ratingList);
+        [HttpGet]
+        public async Task<IActionResult> GetRatings(
+            string? search = null,
+            string? sortBy = "rating",
+            int page = 1,
+            int rows = 10)
+        {
+            var result = await _ratingService.GetLeaderboardPagedAsync(search, sortBy, page, rows);
+            return Json(result);
         }
 
         public IActionResult Privacy()
